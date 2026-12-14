@@ -3,8 +3,8 @@
 How agent-memory is built, and why it is built that way.
 
 Every figure here was read from the source rather than written from memory, at
-v0.9.2: 17 modules, 6,094 lines of JavaScript, zero
-runtime dependencies and zero dev dependencies, 129 tests.
+v0.9.3: 17 modules, 6,121 lines of JavaScript, zero
+runtime dependencies and zero dev dependencies, 133 tests.
 
 ---
 
@@ -205,6 +205,10 @@ byte reaches disk — before a temp file even exists. No caller can bypass it, b
 it lives inside `writeNote()` rather than at the call sites. And it fails closed: a
 scan that throws aborts the write rather than letting unscanned bytes through.
 
+Every string field is scanned, not only the title and body: an id, a repo name or
+an edge target reaches the note, the index and an export just as a body does. A
+redacted id or edge target then fails id validation, so that write is refused.
+
 Fourteen secret classes are matched at capture: `anthropic-key`, `assigned-secret`,
 `aws-access-key`, `bearer-token`, `connection-string`, `github-token`,
 `google-api-key`, `internal-host`, `jwt`, `openai-key`, `private-ip`, `private-key`,
@@ -267,6 +271,9 @@ the node is unlikely to be the hub anyone needed.
 
 Two things are never dropped: the root, and any `constraint`.
 
+The budget counts note bodies, not the headers and metadata printed around them, so
+the text an agent receives can run to about twice the budget.
+
 **Omitted ids are always returned.** Silent truncation that reads as full coverage is
 the single most dangerous thing this tool could do, because it looks like an answer.
 The same rule governs the routing tree, which prints `N nodes not shown` rather than
@@ -290,7 +297,7 @@ flowchart TB
         BR["remember: capture brief<br/>same list, plus empty types<br/>and what was just captured"]
     end
     subgraph t3["TIER 3 — only what was asked for"]
-        N["note bodies + neighborhood<br/>≤ 8 KB"]
+        N["note bodies + neighborhood<br/>≤ 8 KB of note bodies"]
     end
     t1 -->|"agent decides to invoke"| t2 -->|"agent picks an id, or writes one"| t3
 
@@ -504,8 +511,8 @@ The properties that must stay true. Each is covered by the test suite.
 
 | Module | Lines | Responsibility |
 |---|--:|---|
-| `cli.js` | 1175 | 15 commands; one process, one answer |
-| `digest.js` | 559 | tiers 1 and 2: both descriptions, tree, brief |
+| `cli.js` | 1186 | 15 commands; one process, one answer |
+| `digest.js` | 565 | tiers 1 and 2: both descriptions, tree, brief |
 | `view.js` | 1829 | read-only HTML graph snapshot with audits; no index, no network |
 | `compact.js` | 372 | dedupe, supersede, decay, regenerate |
 | `index-db.js` | 317 | SQLite cache: DDL, reindex, FTS5 search |
@@ -517,11 +524,11 @@ The properties that must stay true. Each is covered by the test suite.
 | `targets.js` | 140 | where each agent looks for instructions |
 | `graph.js` | 99 | recursive CTE traversal + retrieval budget |
 | `schema.js` | 98 | validate and normalize; reports every problem |
-| `redact.js` | 97 | capture-time fail-closed secret redaction |
+| `redact.js` | 107 | capture-time fail-closed secret redaction |
 | `promptfile.js` | 78 | VS Code prompt files derived from SKILL.md |
 | `atomic.js` | 59 | atomic write; imports nothing from this package |
 | `bin.js` | 33 | the Node floor, checked before the module graph loads |
-| **total** | **6,094** | zero dependencies, 129 tests |
+| **total** | **6,121** | zero dependencies, 133 tests |
 
 `atomic.js` deliberately imports nothing from the package: `store.js` already imports
 `config.js`, so putting the atomic write in either would create a cycle.

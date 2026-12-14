@@ -78,20 +78,30 @@ export function redact(text, opts = {}) {
 }
 
 /**
- * Redact every string field of a node.
+ * Redact every string field of a node, nested ones included.
+ *
+ * Every field, not just title and body: an id, a repo name or an edge target is
+ * written to the note, the index, the view and an export exactly as a body is, so a
+ * secret placed there would otherwise reach disk unscanned. A redacted id or edge
+ * target then fails id validation, which aborts the write: the fail-closed outcome.
  * Returns the cleaned node and the union of findings across all fields.
  */
 export function redactNode(node, opts = {}) {
   const findings = new Map();
-  const clean = { ...node };
-  for (const field of ['title', 'body']) {
-    if (typeof clean[field] !== 'string') continue;
-    const r = redact(clean[field], opts);
-    clean[field] = r.text;
-    for (const f of r.findings) findings.set(f.kind, (findings.get(f.kind) || 0) + f.count);
-  }
+  const scrub = (v) => {
+    if (typeof v === 'string') {
+      const r = redact(v, opts);
+      for (const f of r.findings) findings.set(f.kind, (findings.get(f.kind) || 0) + f.count);
+      return r.text;
+    }
+    if (Array.isArray(v)) return v.map(scrub);
+    if (v && typeof v === 'object') {
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scrub(x)]));
+    }
+    return v;
+  };
   return {
-    node: clean,
+    node: scrub(node),
     findings: [...findings.entries()].map(([kind, count]) => ({ kind, count })),
   };
 }

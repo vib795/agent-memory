@@ -176,6 +176,24 @@ test('redactNode scans both title and body', () => {
   assert.equal(findings.length, 2);
 });
 
+test('redactNode scans every string field, not just title and body', () => {
+  const { node, findings } = redactNode({
+    ...base,
+    source: `manual ${fake('AKIA', 16)}`,
+    repos: [`db.internal`],
+    edges: [{ rel: 'depends-on', dst: fake('ghp_', 36) }],
+  });
+  assert.ok(node.source.includes('<redacted:aws-access-key>'));
+  assert.ok(node.repos[0].includes('<redacted:internal-host>'));
+  assert.ok(node.edges[0].dst.includes('<redacted:github-token>'));
+  assert.equal(findings.length, 3);
+});
+
+test('a secret in an id aborts the write instead of reaching disk', () => {
+  const { node } = redactNode({ ...base, id: fake('ghp_', 36) });
+  assert.throws(() => validateNode(node));
+});
+
 // --- frontmatter and hashing --------------------------------------------------
 
 test('serialize then parse round-trips a title containing a colon', () => {
