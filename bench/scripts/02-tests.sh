@@ -11,7 +11,7 @@ cd "$REPO"
 # `npm test` is `node --test`; use npm when it sits next to node, else node --test directly.
 if [ -x "$(dirname "$NODE")/npm" ]; then CMD=(npm test); else CMD=(node --test); fi
 echo "# command: ${CMD[*]}" > "$O/02-npm-test.txt"
-env -i PATH="/usr/bin:/bin:$(dirname "$NODE"):$GITDIR" HOME="$B/fakehome" TMPDIR="$B/tmp/npmtest" \
+env -i PATH="$(dirname "$NODE"):$GITDIR:/usr/bin:/bin" HOME="$B/fakehome" TMPDIR="$B/tmp/npmtest" \
   AGENT_MEMORY_HOME="$B/stores/npmtest" AGENT_MEMORY_SKILLS_HOME="$B/fakehome" npm_config_cache="$B/tmp/npm-cache" \
   "${CMD[@]}" >> "$O/02-npm-test.txt" 2>&1
 echo "npm test exit code: $?" >> "$O/02-npm-test.txt"

@@ -243,6 +243,27 @@ test('a refused write does not echo a secret-shaped id on stdout', () => {
   }
 });
 
+test('a non-string id is reported, not coerced, and the rest of the batch is written', () => {
+  const home = mkdtempSync(join(tmpdir(), 'agent-memory-objid-'));
+  const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+  const input = join(home, 'in.json');
+  writeFileSync(input, JSON.stringify([
+    { id: { toString: 'bad' }, type: 'system', title: 't', body: 'b' },
+    { id: 'good-note', type: 'system', title: 'Good', body: 'b' },
+  ]));
+  try {
+    const r = spawnSync(process.execPath, [cli, 'write', '--from-json', input, '--json'], {
+      env: { ...process.env, AGENT_MEMORY_HOME: join(home, 'store') }, encoding: 'utf8',
+    });
+    const out = JSON.parse(r.stdout);
+    assert.equal(out.failed.length, 1);
+    assert.equal(out.failed[0].id, null);
+    assert.ok(out.written.some((w) => w.id === 'good-note'), 'later note not written');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('tree says so when constraints alone exceed the line cap', () => {
   const db = seed();
   for (let i = 0; i < 10; i++) {

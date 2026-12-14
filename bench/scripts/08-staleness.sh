@@ -35,7 +35,7 @@ for target in 0 9 10 49 50 99 100; do
   AM_STORE=$STORE "$HERE/am.sh" compact --json > "$OUT/k$(printf %03d $k)-compact.json" 2>&1 || true
 done
 # detectTargets() against the sandbox fake home only (same env -i as am.sh, HOME=$B/fakehome).
-env -i PATH="/usr/bin:/bin:$(dirname "$(command -v node)")" HOME="$B/fakehome" TMPDIR="$B/tmp" \
+env -i PATH="$(dirname "$(command -v node)"):/usr/bin:/bin" HOME="$B/fakehome" TMPDIR="$B/tmp" NODE_NO_WARNINGS=1 \
   AGENT_MEMORY_HOME="$STORE" AGENT_MEMORY_SKILLS_HOME="$B/fakehome" AGENT_MEMORY_ENGAGEMENT=default \
   node --input-type=module -e "
 const { detectTargets } = await import('$REPO_ROOT/src/targets.js');

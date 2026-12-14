@@ -49,7 +49,10 @@ const MIN_NODE = [22, 16];
  * an agent reads into its context. So it is scanned like everything else.
  */
 function shownId(id) {
-  return id == null ? null : redact(String(id)).text;
+  if (typeof id === 'string') return redact(id).text;
+  // Anything else already failed validation. Coercing it could throw (an object whose
+  // toString is not a function) and stop the batch, so it is reported as absent.
+  return typeof id === 'number' || typeof id === 'boolean' ? String(id) : null;
 }
 function packageRoot() {
   return resolve(dirname(fileURLToPath(import.meta.url)), '..');

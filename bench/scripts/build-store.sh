@@ -6,6 +6,10 @@
 # stamped by the CLI itself. Refuses to reuse an existing store (stores must be fresh).
 set -euo pipefail
 N=$1; NAME=$2
+case "$NAME" in ""|.|..|*/*|*[!A-Za-z0-9._-]*) echo "refusing store name '$NAME'"; exit 1;; esac
+case "$N" in ""|*[!0-9]*) echo "refusing N='$N'"; exit 1;; esac
+# A caller's GIT_DIR / GIT_WORK_TREE would point git -C at their repository.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR GIT_NAMESPACE
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 : "${BENCH_WORK:?BENCH_WORK must be set}"
 B=$BENCH_WORK

@@ -25,18 +25,23 @@ export const FAKEHOME = `${WORK}/fakehome`;
 export const TMP = `${WORK}/tmp`;
 export const REPOS = `${WORK}/repos`;
 for (const d of [STORES, FAKEHOME, TMP, REPOS]) mkdirSync(d, { recursive: true });
-// /usr/bin:/bin first; the directories of node and git (as found by run-all.sh) appended.
+// The directories of node and git (as found by run-all.sh) first, so the node that passed the
+// version check is the one that runs; then the system directories.
 const extra = [dirname(process.execPath), process.env.BENCH_GIT ? dirname(process.env.BENCH_GIT) : null].filter(Boolean);
-export const PATH = ['/usr/bin', '/bin', '/usr/sbin', '/sbin', ...extra].join(':');
+export const PATH = [...extra, '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(':');
 
 export function amEnv(store) {
   const s = resolve(store);
   if (!s.startsWith(`${STORES}/`)) throw new Error(`refusing store outside ${STORES}: ${store}`);
+  // Physical containment too: the nearest existing ancestor must resolve inside STORES.
+  let p = s;
+  while (!existsSync(p)) p = dirname(p);
+  if (!`${realpathSync(p)}/`.startsWith(`${realpathSync(STORES)}/`)) throw new Error(`refusing store that resolves outside ${STORES}: ${store}`);
   return {
     PATH,
     HOME: FAKEHOME, TMPDIR: TMP, LANG: 'C.UTF-8',
     AGENT_MEMORY_HOME: s, AGENT_MEMORY_ENGAGEMENT: 'default', AGENT_MEMORY_SKILLS_HOME: FAKEHOME,
-    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_NOSYSTEM: '1', NODE_NO_WARNINGS: '1',
   };
 }
 export const gitEnv = {

@@ -8,6 +8,7 @@ import { am } from './lib.mjs';
 import { OUT as RAW, REPOS, STORES, TMP } from './env.mjs';
 
 const RUNS = Number(process.env.RUNS || 30);
+if (!Number.isInteger(RUNS) || RUNS < 1) throw new Error(`RUNS must be a positive integer (got ${process.env.RUNS})`);
 const OUT = `${RAW}/07-latency`;
 mkdirSync(OUT, { recursive: true });
 const stats = (xs) => {

@@ -3,8 +3,8 @@
 How agent-memory is built, and why it is built that way.
 
 Every figure here was read from the source rather than written from memory, at
-v0.9.3: 17 modules, 6,121 lines of JavaScript, zero
-runtime dependencies and zero dev dependencies, 133 tests.
+v0.9.3: 17 modules, 6,124 lines of JavaScript, zero
+runtime dependencies and zero dev dependencies, 134 tests.
 
 ---
 
@@ -511,7 +511,7 @@ The properties that must stay true. Each is covered by the test suite.
 
 | Module | Lines | Responsibility |
 |---|--:|---|
-| `cli.js` | 1186 | 15 commands; one process, one answer |
+| `cli.js` | 1189 | 15 commands; one process, one answer |
 | `digest.js` | 565 | tiers 1 and 2: both descriptions, tree, brief |
 | `view.js` | 1829 | read-only HTML graph snapshot with audits; no index, no network |
 | `compact.js` | 372 | dedupe, supersede, decay, regenerate |
@@ -528,7 +528,7 @@ The properties that must stay true. Each is covered by the test suite.
 | `promptfile.js` | 78 | VS Code prompt files derived from SKILL.md |
 | `atomic.js` | 59 | atomic write; imports nothing from this package |
 | `bin.js` | 33 | the Node floor, checked before the module graph loads |
-| **total** | **6,121** | zero dependencies, 133 tests |
+| **total** | **6,124** | zero dependencies, 134 tests |
 
 `atomic.js` deliberately imports nothing from the package: `store.js` already imports
 `config.js`, so putting the atomic write in either would create a cycle.
