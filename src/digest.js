@@ -345,6 +345,7 @@ export function buildTree(db, { repo = null, all = false, cfg = loadConfig() } =
     truncated: true,
     // True when constraints alone exceed the cap. Reported, not silently fixed.
     overCap: kept.length > cap,
+    cap,
   };
 }
 
@@ -360,6 +361,11 @@ export function renderTree(result) {
     // Always printed. Silent truncation that reads as full coverage is the single
     // most dangerous thing this tool could do, because it looks like an answer.
     out.push(`${result.omitted.length} nodes not shown, run agent-memory tree --all`);
+  }
+  if (result.overCap) {
+    // Constraints are never dropped, so they alone can exceed the line cap. Say so,
+    // rather than let a longer map pass as one that fits.
+    out.push(`constraints alone exceed the ${result.cap}-line cap; every constraint is shown`);
   }
   // The map is what recall reads before answering, so it is where a thin graph has to
   // admit that it is thin. A short list and a silent footer read as full coverage.

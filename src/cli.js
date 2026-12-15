@@ -21,6 +21,7 @@ import { join, dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { atomicWrite } from './atomic.js';
 import { redactNodeForExport, buildReceipt, renderReceipt } from './pii.js';
+import { redact } from './redact.js';
 import { buildViewModel, layout, renderHtml, renderSummary, makeStaleFn } from './view.js';
 
 /**
@@ -41,6 +42,18 @@ const MIN_NODE = [22, 16];
  * These read the package next to the running code, so they answer for the copy that
  * will actually execute.
  */
+
+/**
+ * The id of a note that failed to write, as it may be printed. A refused note was never
+ * redacted on disk because it never reached disk, but its id still goes to stdout, which
+ * an agent reads into its context. So it is scanned like everything else.
+ */
+function shownId(id) {
+  if (typeof id === 'string') return redact(id).text;
+  // Anything else already failed validation. Coercing it could throw (an object whose
+  // toString is not a function) and stop the batch, so it is reported as absent.
+  return typeof id === 'number' || typeof id === 'boolean' ? String(id) : null;
+}
 function packageRoot() {
   return resolve(dirname(fileURLToPath(import.meta.url)), '..');
 }
@@ -505,7 +518,7 @@ function cmdWrite(opts) {
         );
       }
     } catch (err) {
-      failed.push({ id: raw?.id ?? null, errors: err.errors ?? [err.message] });
+      failed.push({ id: shownId(raw?.id), errors: err.errors ?? [err.message] });
     }
   }
 
@@ -641,7 +654,8 @@ function cmdDoctor() {
 
   // Which agents are actually on this machine, so a user who installed and saw
   // nothing can tell "we did not find your editor" from "your editor ignored us".
-  const agents = detectTargets();
+  // Only what was found: listing every probed target reads as "all of these are here".
+  const agents = detectTargets().filter((t) => t.detected);
   add(
     'agents detected',
     agents.some((t) => t.kind !== 'unsupported'),
@@ -867,7 +881,7 @@ function cmdImport(opts) {
         );
       }
     } catch (err) {
-      failed.push({ id: raw?.id ?? null, errors: err.errors ?? [err.message] });
+      failed.push({ id: shownId(raw?.id), errors: err.errors ?? [err.message] });
     }
   }
 

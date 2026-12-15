@@ -226,6 +226,58 @@ test('tree truncation keeps constraints, drops low-degree notes, and says how ma
   db.close();
 });
 
+test('a refused write does not echo a secret-shaped id on stdout', () => {
+  const home = mkdtempSync(join(tmpdir(), 'agent-memory-shownid-'));
+  const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+  const secretId = `ghp_${'E'.repeat(36)}`;
+  const input = join(home, 'in.json');
+  writeFileSync(input, JSON.stringify([{ id: secretId, type: 'system', title: 't', body: 'b' }]));
+  try {
+    const r = spawnSync(process.execPath, [cli, 'write', '--from-json', input, '--json'], {
+      env: { ...process.env, AGENT_MEMORY_HOME: join(home, 'store') }, encoding: 'utf8',
+    });
+    assert.ok(!r.stdout.includes(secretId) && !r.stderr.includes(secretId), 'raw id echoed');
+    assert.match(r.stdout, /redacted:github-token/);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a non-string id is reported, not coerced, and the rest of the batch is written', () => {
+  const home = mkdtempSync(join(tmpdir(), 'agent-memory-objid-'));
+  const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+  const input = join(home, 'in.json');
+  writeFileSync(input, JSON.stringify([
+    { id: { toString: 'bad' }, type: 'system', title: 't', body: 'b' },
+    { id: 'good-note', type: 'system', title: 'Good', body: 'b' },
+  ]));
+  try {
+    const r = spawnSync(process.execPath, [cli, 'write', '--from-json', input, '--json'], {
+      env: { ...process.env, AGENT_MEMORY_HOME: join(home, 'store') }, encoding: 'utf8',
+    });
+    const out = JSON.parse(r.stdout);
+    assert.equal(out.failed.length, 1);
+    assert.equal(out.failed[0].id, null);
+    assert.ok(out.written.some((w) => w.id === 'good-note'), 'later note not written');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('tree says so when constraints alone exceed the line cap', () => {
+  const db = seed();
+  for (let i = 0; i < 10; i++) {
+    writeNote({ id: `rule-${i}`, type: 'constraint', title: `Rule ${i}`, body: 'b', repos: ['repo-a'] });
+  }
+  idx.reindex(db);
+  const cfg = { ...DEFAULTS, treeLines: 6 };
+  const r = buildTree(db, { repo: 'repo-a', cfg });
+  assert.equal(r.overCap, true);
+  assert.ok(r.lines.filter((l) => l.type === 'constraint').length >= 10, 'no constraint dropped');
+  assert.match(renderTree(r), /constraints alone exceed the 4-line cap; every constraint is shown/);
+  db.close();
+});
+
 test('digest stays within the cap and always keeps the routing clause', () => {
   const db = seed();
   const cfg = { ...DEFAULTS, digestChars: 200 };

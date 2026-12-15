@@ -75,7 +75,7 @@ Nothing in the platform closes the gap:
 
 | Mechanism | Why it doesn't help |
 |---|---|
-| Copilot Memory | Repo-scoped by design. Facts "can only be used in operations on the same repository", and expire after 28 days |
+| Copilot Memory | Hosted by GitHub, so it is a new data flow to approve. Repository facts "are not pooled across an organization's repositories" and expire, 90 days by default; only personal preferences follow you between repositories ([GitHub docs](https://docs.github.com/en/copilot/concepts/agents/copilot-memory), checked 14 December 2026) |
 | `/fork` | Copies a conversation inside one workspace |
 | Prompt files in `.github/prompts/` | Workspace-scoped, so every repo needs its own copy |
 | Third-party memory plugins | Blocked in many managed environments |
@@ -120,7 +120,7 @@ than merely imports. That is the one real cost, and it is why `doctor` reports t
 version and `fts5: available` as two separate lines.
 
 - **Markdown is the source of truth.** `index.db` is a disposable cache; delete it
-  and `agent-memory index` rebuilds it byte-identically.
+  and `agent-memory index` rebuilds it so that every query returns identical output.
 - **Nothing leaves the machine.** No daemon, no scheduled task, no telemetry.
 - **Uninstalling leaves readable notes behind.** The store is plain markdown and
   stays useful with no tooling at all.
@@ -161,10 +161,11 @@ recursive CTE *is* the graph engine, and `UNION` plus a depth bound is what keep
   line. Judged by the model in the turn where the context still exists — never on a
   timer or a tool count, because volume is what makes a graph useless.
 - **Redaction is fail-closed.** Keys, tokens, connection strings, private keys,
-  session cookies, internal hosts and foreign email addresses are replaced before any
-  byte reaches disk — not to a note, not to a temp file, not to the index.
-- **Truncation is never silent.** Whenever the tree or the retrieval budget drops
-  something, the omitted ids are printed. Silent truncation reads as full coverage.
+  session cookies, internal hosts and foreign email addresses are replaced, in every
+  field of a note, before any byte reaches disk — not to a note, not to a temp file, not to the index.
+- **Truncation is never silent.** When the retrieval budget drops a note, its id is
+  printed; when the tree drops some, it says how many and how to see them all
+  (`--json` lists the ids). Silent truncation reads as full coverage.
 - **Constraints are never dropped.** At any cap, in either tier. A constraint is what
   stops an agent burning a retry loop on an approach that was never going to ship.
 
@@ -302,6 +303,11 @@ that grants an AI agent new instructions without the user asking is indistinguis
 from an attack that does exactly that, and good intent is not observable to a
 scanner. The hook was removed in 0.4.0 rather than argued with, which is why
 `agent-memory setup` is a command you type.
+
+Verdicts are re-reviewed over time. Checked again on 14 December 2026, the scanner
+listed 0 of 34 versions as blocked: the versions that carried the hook were flagged
+and allowed with a warning, and their reports still name it as a critical "AI agent
+control hijack" finding.
 
 The reports for those early versions are still public. Old version pages do not come
 down, and they should not: a supply-chain record that could be edited after the fact
@@ -636,7 +642,7 @@ them as skipped, which is the intended outcome, not a failure.
 
 Needs Node 22.16 or newer; `doctor` says so plainly if the version is too old.
 
-Run `npm test` for the suite (129 tests, no dependencies). CI runs it on Linux,
+Run `npm test` for the suite (134 tests, no dependencies). CI runs it on Linux,
 macOS and Windows across Node 22 and 24, and separately installs the packed tarball
 and exercises it end to end on all three.
 
